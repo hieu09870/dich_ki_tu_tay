@@ -93,6 +93,54 @@ class ActionRecognizer {
         emoji: '✌️',
         type: 'static',
         description: 'Chữ V hòa bình (Trained Action AI)'
+      },
+      DUNG_LAI: {
+        id: 'DUNG_LAI',
+        textVi: 'Dừng lại!',
+        textEn: 'Stop!',
+        emoji: '✋',
+        type: 'static',
+        description: 'Giơ bàn tay mở, giữ yên (Stop)'
+      },
+      TAM_BIET: {
+        id: 'TAM_BIET',
+        textVi: 'Tạm biệt!',
+        textEn: 'Goodbye!',
+        emoji: '🫡',
+        type: 'dynamic',
+        description: 'Bàn tay mở vẫy lên xuống (Goodbye)'
+      },
+      VANG_DA: {
+        id: 'VANG_DA',
+        textVi: 'Vâng / Đồng ý',
+        textEn: 'Yes / Agree',
+        emoji: '✊',
+        type: 'dynamic',
+        description: 'Nắm tay gật lên xuống (Yes)'
+      },
+      LAM_ON: {
+        id: 'LAM_ON',
+        textVi: 'Làm ơn',
+        textEn: 'Please',
+        emoji: '🥺',
+        type: 'dynamic',
+        description: 'Bàn tay mở xoa tròn (Please)'
+      },
+      GOI_DIEN: {
+        id: 'GOI_DIEN',
+        textVi: 'Gọi điện cho tôi',
+        textEn: 'Call me',
+        emoji: '🤙',
+        type: 'dynamic',
+        description: 'Ngón cái + út duỗi, lắc nhẹ (Call me)'
+      },
+      TUYET_DINH: {
+        id: 'TUYET_DINH',
+        textVi: 'Tuyệt đỉnh!',
+        textEn: 'Awesome!',
+        emoji: '🤘',
+        type: 'static',
+        description: 'Trỏ + út duỗi, cái gập (Rock on)'
       }
     };
 
@@ -254,15 +302,25 @@ class ActionRecognizer {
   detectAction(now) {
     // ── Check 0: Trained Spatio-Temporal sequence model (Highest Priority) ──
     const latest = this.history[this.history.length - 1];
+    let modelRejects = false;
     if (latest) {
       const aiAction = this.predictWithTrainedModel(latest.landmarks);
       if (aiAction) {
         return aiAction;
       }
       // Model is confident this is "no sign" / a letter -> don't let heuristics guess
-      if (this.modelSaysNotAnAction()) {
-        return null;
-      }
+      modelRejects = this.modelSaysNotAnAction();
+    }
+
+    // ── Extended vocabulary (rule-based, only for words NOT trained in model) ──
+    // Dynamic words need deliberate motion so they are safe even when the model
+    // thinks the hand is idle; static words are suppressed when the model objects
+    // so they never steal a fingerspelled letter.
+    const extended = this.detectExtendedWords(modelRejects);
+    if (extended) return extended;
+
+    if (modelRejects) {
+      return null;
     }
 
     // ── Check 1: Fallback Dynamic Actions (Only for actions NOT yet trained in model) ──
@@ -294,6 +352,43 @@ class ActionRecognizer {
       return staticMatch;
     }
 
+    return null;
+  }
+
+  /**
+   * Run the extended-vocabulary detectors (Tạm biệt, Vâng, Làm ơn, Gọi điện,
+   * Dừng lại, Tuyệt đỉnh).
+   *
+   * @param {boolean} modelRejects - trained model says "idle / letter"
+   * @returns {Object|null}
+   */
+  detectExtendedWords(modelRejects) {
+    const trained = (id) => this.isActionTrainedInModel(id);
+
+    if (this.history.length >= 12) {
+      // Circular open-hand motion must be tested before the horizontal wave.
+      if (!trained('LAM_ON')) {
+        const m = this.checkPleaseGesture();
+        if (m) return m;
+      }
+      if (!trained('TAM_BIET')) {
+        const m = this.checkGoodbyeGesture();
+        if (m) return m;
+      }
+      if (!trained('VANG_DA')) {
+        const m = this.checkYesNodGesture();
+        if (m) return m;
+      }
+      if (!trained('GOI_DIEN')) {
+        const m = this.checkCallMeGesture();
+        if (m) return m;
+      }
+    }
+
+    if (!modelRejects) {
+      const m = this.checkExtendedStaticWords(this.history);
+      if (m) return m;
+    }
     return null;
   }
 
@@ -332,6 +427,11 @@ class ActionRecognizer {
 
     // Sufficient amplitude required (at least ~25% of hand scale)
     if (rangeX < 0.25) return null;
+
+    // Horizontal motion must dominate (vertical waving is "Tạm biệt")
+    const ysW = recent.map((f) => f.middleMcp.y);
+    const rangeY = (Math.max(...ysW) - Math.min(...ysW)) / avgScale;
+    if (rangeY > rangeX * 0.8) return null;
 
     // Count direction reversals on X (require at least 3 to confirm intentional waving)
     const reversals = this.countDirectionReversals(xs);
@@ -489,6 +589,168 @@ class ActionRecognizer {
         confidence: 0.9,
         description: 'Lắc ngón trỏ (No Shake)'
       };
+    }
+
+    return null;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Extended Vocabulary Detectors
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Shared motion statistics for a window of recent frames.
+   * Spans are normalised by hand scale.
+   */
+  motionStats(recent) {
+    const xs = recent.map((f) => f.middleMcp.x);
+    const ys = recent.map((f) => f.middleMcp.y);
+    const avgScale = recent.reduce((a, f) => a + f.handScale, 0) / recent.length;
+    return {
+      xs,
+      ys,
+      spanX: (Math.max(...xs) - Math.min(...xs)) / avgScale,
+      spanY: (Math.max(...ys) - Math.min(...ys)) / avgScale,
+      avgScale
+    };
+  }
+
+  /** Fraction of frames in `recent` for which predicate(fingersExtended) is true. */
+  postureRatio(recent, predicate) {
+    return recent.filter((f) => predicate(f.features.fingersExtended)).length / recent.length;
+  }
+
+  /** Total signed rotation (radians) of a 2D path around its centroid. */
+  cumulativeRotation(xs, ys) {
+    const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const cy = ys.reduce((a, b) => a + b, 0) / ys.length;
+    let total = 0;
+    let prev = null;
+    for (let i = 0; i < xs.length; i++) {
+      const a = Math.atan2(ys[i] - cy, xs[i] - cx);
+      if (prev !== null) {
+        let d = a - prev;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        total += d;
+      }
+      prev = a;
+    }
+    return total;
+  }
+
+  /** "Làm ơn" (Please): open flat hand rubbing in a circle. */
+  checkPleaseGesture() {
+    const recent = this.history.slice(-25);
+    if (recent.length < 16) return null;
+    if (this.postureRatio(recent, (e) => e[1] && e[2] && e[3] && e[4]) < 0.7) return null;
+
+    const { xs, ys, spanX, spanY } = this.motionStats(recent);
+    if (spanX < 0.25 || spanY < 0.25) return null;
+    // Roughly round, not a line
+    const ratio = Math.min(spanX, spanY) / Math.max(spanX, spanY);
+    if (ratio < 0.45) return null;
+
+    if (Math.abs(this.cumulativeRotation(xs, ys)) >= 1.6 * Math.PI) {
+      return { ...this.ACTION_METADATA.LAM_ON, type: 'dynamic', confidence: 0.89 };
+    }
+    return null;
+  }
+
+  /** "Tạm biệt" (Goodbye): open hand waving UP and DOWN. */
+  checkGoodbyeGesture() {
+    const recent = this.history.slice(-20);
+    if (recent.length < 12) return null;
+    if (this.postureRatio(recent, (e) => e.filter(Boolean).length >= 4) < 0.7) return null;
+
+    const { ys, spanX, spanY } = this.motionStats(recent);
+    if (spanY < 0.25) return null;
+    // Vertical must dominate (horizontal is "Xin chào")
+    if (spanX > spanY * 0.8) return null;
+
+    const reversals = this.countDirectionReversals(ys);
+    if (reversals >= 3) {
+      return {
+        ...this.ACTION_METADATA.TAM_BIET,
+        type: 'dynamic',
+        confidence: Math.min(0.95, 0.82 + reversals * 0.04)
+      };
+    }
+    return null;
+  }
+
+  /** "Vâng / Đồng ý" (Yes): closed fist nodding up and down. */
+  checkYesNodGesture() {
+    const recent = this.history.slice(-20);
+    if (recent.length < 12) return null;
+    if (this.postureRatio(recent, (e) => e.filter(Boolean).length <= 1) < 0.7) return null;
+
+    const { ys, spanX, spanY } = this.motionStats(recent);
+    if (spanY < 0.2) return null;
+    // Nodding is vertical; a circle (Xin lỗi) has comparable X span.
+    if (spanX > spanY * 0.6) return null;
+
+    const reversals = this.countDirectionReversals(ys);
+    if (reversals >= 3) {
+      return {
+        ...this.ACTION_METADATA.VANG_DA,
+        type: 'dynamic',
+        confidence: Math.min(0.94, 0.82 + reversals * 0.03)
+      };
+    }
+    return null;
+  }
+
+  /** "Gọi điện cho tôi" (Call me): thumb + pinky extended, shaken. */
+  checkCallMeGesture() {
+    const recent = this.history.slice(-18);
+    if (recent.length < 10) return null;
+    const shape = (e) => e[0] && !e[1] && !e[2] && !e[3] && e[4];
+    if (this.postureRatio(recent, shape) < 0.7) return null;
+
+    const { xs, ys, spanX, spanY } = this.motionStats(recent);
+    if (Math.max(spanX, spanY) < 0.2) return null;
+
+    const rev = Math.max(this.countDirectionReversals(xs), this.countDirectionReversals(ys));
+    if (rev >= 3) {
+      return { ...this.ACTION_METADATA.GOI_DIEN, type: 'dynamic', confidence: 0.88 };
+    }
+    return null;
+  }
+
+  /**
+   * Static extended words: "Dừng lại" (open palm held still) and
+   * "Tuyệt đỉnh" (index + pinky, thumb folded).
+   */
+  checkExtendedStaticWords(frames) {
+    if (!frames || frames.length < 6) return null;
+    const recent = frames.slice(-6);
+    const latest = recent[recent.length - 1];
+    const { features } = latest;
+    const curls = features.fingerCurls;
+
+    const consistent = (pred) =>
+      recent.filter((f) => pred(f.features.fingersExtended)).length / recent.length >= 0.8;
+
+    // "Dừng lại": all 5 fingers open, spread, hand held still
+    if (!this.isActionTrainedInModel('DUNG_LAI')) {
+      const allOpen = (e) => e[0] && e[1] && e[2] && e[3] && e[4];
+      if (consistent(allOpen)) {
+        const { spanX, spanY } = this.motionStats(recent);
+        const spread = features.fingerSpread;
+        const spreadAvg = (spread[0] + spread[1] + spread[2]) / 3;
+        if (spanX < 0.15 && spanY < 0.15 && spreadAvg > 0.3) {
+          return { ...this.ACTION_METADATA.DUNG_LAI, type: 'static', confidence: 0.9 };
+        }
+      }
+    }
+
+    // "Tuyệt đỉnh": index + pinky up, middle/ring/thumb folded
+    if (!this.isActionTrainedInModel('TUYET_DINH')) {
+      const horns = (e) => !e[0] && e[1] && !e[2] && !e[3] && e[4];
+      if (consistent(horns) && curls[2] > 0.5 && curls[3] > 0.5) {
+        return { ...this.ACTION_METADATA.TUYET_DINH, type: 'static', confidence: 0.9 };
+      }
     }
 
     return null;

@@ -14,7 +14,7 @@ Real-time **ASL (American Sign Language)** alphabet translator using AI, running
 
 | Feature | Description |
 |---------|-------------|
-| 💬 **Action & Word-Level Recognition** | Recognizes real sign actions: *Xin chào* (Hello 👋), *Xin lỗi* (Sorry 🙏), *Cảm ơn* (Thank you 💖), *Tôi yêu bạn* (ILY 🤟), *Đồng ý* (Yes ✊), *Không* (No ☝️), *Tuyệt vời* (Thumbs up 👍), *Dừng lại* (Stop ✋) |
+| 💬 **Action & Word-Level Recognition** | Recognizes real sign actions: *Xin chào* (Hello 👋), *Xin lỗi* (Sorry 🙏), *Cảm ơn* (Thank you 💖), *Tôi yêu bạn* (ILY 🤟), *Đồng ý* (Yes ✊), *Không* (No ☝️), *Tuyệt vời* (Thumbs up 👍), *Dừng lại* (Stop ✋), *Tạm biệt* (Goodbye 🫡), *Vâng* (Yes ✊), *Làm ơn* (Please 🥺), *Gọi điện cho tôi* (Call me 🤙), *Tuyệt đỉnh* (Awesome 🤘), *Chúc mừng* (✌️) |
 | 🔤 **Fingerspelling (A–Z)** | Standard alphabet recognition for spelling names, places, and technical words |
 | ⚡ **Smart Mode Switching** | Seamlessly toggle between Auto/Hybrid, Action Words, and Alphabet modes |
 | 📷 **Real-time Webcam Tracking** | MediaPipe Hands detects 21 3D landmarks at 30–60 FPS |
@@ -340,3 +340,36 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+
+---
+
+## 📚 Từ vựng hiện có (15 từ)
+
+| Từ | Loại | Cách thực hiện |
+|----|------|----------------|
+| Xin chào! 👋 | Động | Xòe tay vẫy **ngang** |
+| Tạm biệt! 🫡 | Động | Xòe tay vẫy **dọc** (lên xuống) |
+| Xin lỗi! 🙏 | Động | Nắm tay xoa vòng tròn |
+| Cảm ơn! 💖 | Động | Tay mở từ cằm đưa ra trước |
+| Không! ☝️ | Động | Lắc ngón trỏ |
+| Vâng / Đồng ý ✊ | Động | Nắm tay gật lên xuống |
+| Làm ơn 🥺 | Động | Bàn tay mở xoa vòng tròn |
+| Gọi điện cho tôi 🤙 | Động | Cái + út duỗi, lắc nhẹ |
+| Tôi tên là 🪪 | Tĩnh | Cái + trỏ + giữa duỗi |
+| Tôi yêu bạn! 🤟 | Tĩnh | Cái + trỏ + út duỗi (ILY) |
+| Tuyệt vời! 👍 | Tĩnh | Giơ ngón cái |
+| Chúc mừng / Vui vẻ! ✌️ | Tĩnh | Chữ V (trỏ + giữa) |
+| Dừng lại! ✋ | Tĩnh | Xòe 5 ngón, giữ yên |
+| Tuyệt đỉnh! 🤘 | Tĩnh | Trỏ + út duỗi, cái gập |
+
+> Các từ **động** phải có chuyển động rõ ràng nên không lấn át chữ cái A–Z; các từ **tĩnh** mới
+> (Dừng lại, Tuyệt đỉnh) bị tắt khi mô hình đã train nhận ra bàn tay đang đánh vần chữ cái.
+
+### 🧪 Kiểm thử
+
+```bash
+cd sign-language-translator
+node tests/actionRecognizer.test.js
+```
+Test dùng bàn tay giả lập (21 landmark) để kiểm tra từng từ và đảm bảo các từ cũ không bị ảnh hưởng.
