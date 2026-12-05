@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignAI Studio — Hệ Thống Dịch Ngôn Ngữ Ký Hiệu Thời Gian Thực</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤟</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=2.0" />
+</head>
+<body>
+
+  <!-- Ambient Background Glow Orbs -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- ═══════════════ Loading Overlay ═══════════════ -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-content">
+      <div class="loader-ring">
+        <div class="spinner"></div>
+        <span class="loader-emoji">🤟</span>
+      </div>
+      <h2>Đang khởi tạo AI Vision Engine...</h2>
+      <p class="loading-sub">Đang nạp mô hình MediaPipe Hands 21-Point 3D &amp; Bộ nhận diện cử chỉ</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ Header ═══════════════ -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand-logo">
+        <span class="logo-emoji">🤟</span>
+        <div class="logo-ring"></div>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1>SignAI Translator</h1>
+          <span class="badge-pro">AI VISION 2.0</span>
+        </div>
+        <p class="brand-subtitle">Phiên dịch ngôn ngữ ký hiệu &amp; Phát âm giọng nói thời gian thực</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="engine-pill" title="MediaPipe 21-Point 3D Hand Tracking">
+        <span class="engine-dot"></span>
+        <span>3D Hand Landmarks</span>
+      </div>
+      <span id="fps-counter" class="fps-counter">0 FPS</span>
+      <button id="btn-theme" class="icon-btn" title="Chuyển đổi giao diện Sáng / Tối">🌙</button>
+      <button id="btn-settings-toggle" class="icon-btn" title="Cài đặt hệ thống">⚙️</button>
+    </div>
+  </header>
+
+  <!-- ═══════════════ Main Content ═══════════════ -->
+  <main class="main-container">
+
+    <!-- ────── Left Column: Camera & Visual Dictionary ────── -->
+    <section class="col col-camera">
+      <div class="camera-card">
+        <div class="camera-topbar">
+          <div class="camera-live-tag">
+            <span class="live-dot" id="camera-live-dot"></span>
+            <span id="camera-feed-label">CAMERA STANDBY</span>
+          </div>
+          <div class="camera-meta">
+            <span class="meta-chip">HD 640×480</span>
+            <span class="meta-chip">Mirror View</span>
+          </div>
+        </div>
+
+        <div class="camera-wrapper">
+          <!-- HUD Futuristic Reticle Corners -->
+          <div class="hud-corner tl"></div>
+          <div class="hud-corner tr"></div>
+          <div class="hud-corner bl"></div>
+          <div class="hud-corner br"></div>
+
+          <video id="video-element" autoplay playsinline muted></video>
+          <canvas id="canvas-overlay"></canvas>
+
+          <div class="camera-placeholder" id="camera-placeholder">
+            <div class="placeholder-visual">
+              <div class="placeholder-circle"></div>
+              <span class="placeholder-icon">📷</span>
+            </div>
+            <h3>Sẵn sàng kết nối Camera</h3>
+            <p>Nhấn nút <strong>Bắt đầu Camera</strong> bên dưới để kích hoạt nhận diện cử chỉ tay bằng AI</p>
+            <div class="placeholder-badges">
+              <span>⚡ Độ trễ cực thấp</span>
+              <span>🔒 Xử lý 100% trên trình duyệt</span>
+            </div>
+          </div>
+
+          <div id="camera-exit-badge" class="camera-exit-badge hidden" title="Nhấn vào đây hoặc rút tay ra để mở khóa">
+            <div class="exit-badge-content">
+              <span class="exit-badge-icon">👋➡️</span>
+              <span class="exit-badge-text">Đã ghi nhận! Rút tay ra khỏi khung hình để tiếp tục</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="camera-controls">
+          <button id="btn-start" class="btn btn-primary btn-hero">
+            <span class="btn-icon">▶</span> Bắt đầu Camera
+          </button>
+        </div>
+      </div>
+
+      <!-- Action & Alphabet Cheat Sheet Guide -->
+      <div class="card action-guide-card">
+        <div class="guide-header">
+          <h3 class="card-title">📖 Từ Điển Cử Chỉ &amp; Ký Hiệu Mẫu</h3>
+          <div class="guide-tabs">
+            <button class="guide-tab active" data-tab="tab-actions">💬 Giao tiếp (7 câu)</button>
+            <button class="guide-tab" data-tab="tab-alphabet">🔤 Chữ cái (A–Z)</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Conversational Actions -->
+        <div id="tab-actions" class="guide-panel active">
+          <div class="action-grid">
+            <div class="action-item" title="Xòe bàn tay và vẫy qua lại">
+              <div class="action-emoji-box">👋</div>
+              <div class="action-info">
+                <div class="action-title-row">
+                  <strong>Xin chào!</strong>
+                  <span class="tag-dynamic">Động</span>
+                </div>
+                <small>Xòe tay vẫy qua lại</small>
+              </div>
+            </div>
+
+            <div class="action-item" title="Duỗi 3 ngón: Cái, Trỏ và Giữa (Áp út &amp; Út gập)">
+              <div class="action-emoji-box">🪪</div>
+              <div class="action-info">
+                <div class="action-title-row">
+                  <strong>Tôi tên là</strong>
+                  <span class="tag-static">Tĩnh</span>
+                </div>
+                <small>Giơ 3 ngón: Cái+Trỏ+Giữa</small>
+              </div>
+            </div>
+
+            <div class="action-item" title="Nắm tay xoa tròn trước ngực">
+              <div class="action-emoji-box">🙏</div>
+              <div class="action-info">
+                <div class="action-title-row">
+                  <strong>Xin lỗi!</strong>
+                  <span class="tag-dynamic">Động</span>
+                </div>
+                <small>Nắm tay xoa vòng tròn</small>
+              </div>
+            </div>
+
+            <div class="action-item" title="Đưa bàn tay mở từ cằm hướng ra trước">
+              <div class="action-emoji-box">💖</div>
+              <div class="action-info">
+                <div class="action-title-row">
+                  <strong>Cảm ơn!</strong>
+                  <span class="tag-dynamic">Động</span>
+                </div>
+                <small>Tay mở từ cằm đưa ra</small>
+              </div>
+            </div>
+
+            <div class="action-item" title="Duỗi ngón cái, ngón trỏ và ngón út (ILY)">
+              <div class="action-emoji-box">🤟</div>
+              <div class="action-info">
+                <div class="action-title-row">
+                  <strong>Tôi yêu bạn!</strong>
+                  <span class="tag-static">Tĩnh</span>
+                </div>
+                <small>Cái + Trỏ + Út duỗi</small>
+              </div>
+            </div>
+
+            <div class="action-item" title="Giơ ngón trỏ lắc qua lại">
+              <div class="action-emoji-box">☝️</div>
+              <div class="action-info">
+                <div class="action-title-row">
+                  <strong>Không!</strong>
+                  <span class="tag-dynamic">Động</span>
+                </div>
+                <small>Lắc ngón trỏ qua lại</small>
+              </div>
+            </div>
+
+            <div class="action-item" title="Nắm tay và giơ ngón cái hướng lên">
+              <div class="action-emoji-box">👍</div>
+              <div class="action-info">
+                <div class="action-title-row">
+                  <strong>Tuyệt vời!</strong>
+                  <span class="tag-static">Tĩnh</span>
+                </div>
+                <small>Giơ ngón cái (Thumbs up)</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: ASL Alphabet A-Z Quick Reference -->
+        <div id="tab-alphabet" class="guide-panel">
+          <div class="alphabet-grid">
+            <div class="alpha-chip"><b>A</b><span>Nắm tay, cái ép cạnh</span></div>
+            <div class="alpha-chip"><b>B</b><span>4 ngón thẳng, cái gập</span></div>
+            <div class="alpha-chip"><b>C</b><span>Uốn cong hình chữ C</span></div>
+            <div class="alpha-chip"><b>D</b><span>Trỏ chỉ lên, cái chạm giữa</span></div>
+            <div class="alpha-chip"><b>E</b><span>Các ngón co quặp</span></div>
+            <div class="alpha-chip"><b>F</b><span>Cái &amp; trỏ chạm tròn (OK)</span></div>
+            <div class="alpha-chip"><b>G</b><span>Trỏ &amp; cái chỉ ngang</span></div>
+            <div class="alpha-chip"><b>H</b><span>Trỏ &amp; giữa chỉ ngang</span></div>
+            <div class="alpha-chip"><b>I</b><span>Chỉ giơ ngón út</span></div>
+            <div class="alpha-chip"><b>K</b><span>Trỏ &amp; giữa chữ V + cái</span></div>
+            <div class="alpha-chip"><b>L</b><span>Cái &amp; trỏ vuông góc L</span></div>
+            <div class="alpha-chip"><b>O</b><span>Các đầu ngón chạm tròn</span></div>
+            <div class="alpha-chip"><b>R</b><span>Trỏ &amp; giữa bắt chéo</span></div>
+            <div class="alpha-chip"><b>S</b><span>Nắm đấm, cái đè trước</span></div>
+            <div class="alpha-chip"><b>U</b><span>Trỏ &amp; giữa khép thẳng</span></div>
+            <div class="alpha-chip"><b>V</b><span>Trỏ &amp; giữa xòe chữ V</span></div>
+            <div class="alpha-chip"><b>W</b><span>3 ngón trỏ-giữa-áp út</span></div>
+            <div class="alpha-chip"><b>Y</b><span>Cái &amp; út xòe (Shaka)</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ────── Right Column: AI Recognition & Output Studio ────── -->
+    <section class="col col-output">
+
+      <!-- Mode Selector -->
+      <div class="mode-selector" role="tablist" aria-label="Chế độ nhận diện">
+        <button class="mode-btn active" data-mode="hybrid" id="mode-hybrid" title="Tự động nhận diện cả hành động giao tiếp và đánh vần">
+          <span class="mode-icon">⚡</span>
+          <span>Tự động (Auto)</span>
+        </button>
+        <button class="mode-btn" data-mode="actions" id="mode-actions" title="Chỉ nhận diện câu và hành động giao tiếp">
+          <span class="mode-icon">💬</span>
+          <span>Hành động &amp; Từ</span>
+        </button>
+        <button class="mode-btn" data-mode="alphabet" id="mode-alphabet" title="Chỉ nhận diện đánh vần bảng chữ cái A-Z">
+          <span class="mode-icon">🔤</span>
+          <span>Đánh vần (A–Z)</span>
+        </button>
+      </div>
+
+      <!-- Status Banner -->
+      <div class="card status-card">
+        <div class="status-main-row">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-text" class="status-text">Sẵn sàng. Nhấn "Bắt đầu Camera" để khởi động.</span>
+        </div>
+        <div id="hand-exit-prompt" class="hand-exit-prompt hidden" title="Nhấn vào đây để mở khóa ngay">
+          <span class="exit-prompt-icon">👋➡️</span>
+          <span class="exit-prompt-text">ĐÃ GHI NHẬN! Rút tay ra khỏi khung hình (hoặc chạm vào đây) để tiếp tục</span>
+        </div>
+      </div>
+
+      <!-- Current Sign & Telemetry Card -->
+      <div class="card detection-card">
+        <div class="detection-row">
+          <div class="detection-letter-wrap">
+            <span class="detection-label">Ký hiệu đang nhận diện</span>
+            <div class="current-sign-stage">
+              <span id="current-letter" class="current-letter">—</span>
+            </div>
+          </div>
+
+          <div class="detection-confidence">
+            <span class="detection-label">Độ tin cậy AI</span>
+            <div class="confidence-Readout">
+              <span id="confidence-value" class="confidence-value">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="telemetry-bars">
+          <div class="progress-group">
+            <div class="progress-header">
+              <label class="progress-label">Độ chính xác mẫu (Confidence)</label>
+              <span class="progress-hint">Ngưỡng ≥ 70%</span>
+            </div>
+            <div class="progress-bar">
+              <div id="confidence-fill" class="progress-fill confidence-fill"></div>
+            </div>
+          </div>
+
+          <div class="progress-group">
+            <div class="progress-header">
+              <label class="progress-label">Thời gian giữ xác nhận (Hold Timer)</label>
+              <span class="progress-hint">Giữ yên để chốt</span>
+            </div>
+            <div class="progress-bar">
+              <div id="hold-progress-fill" class="progress-fill hold-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Translated Text Studio -->
+      <div class="card text-card">
+        <div class="text-card-header">
+          <h3 class="card-title">📝 Văn Bản Đã Dịch</h3>
+          <div class="text-stats">
+            <span id="char-counter" class="stat-pill">0 ký tự</span>
+            <button id="btn-copy" class="btn-mini" title="Sao chép văn bản">📋 Copy</button>
+          </div>
+        </div>
+
+        <div id="output-text" class="output-text" aria-live="polite"><span class="cursor"></span></div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button id="btn-speak" class="btn btn-accent" title="Đọc văn bản thành tiếng (Enter)">
+            <span class="btn-icon">🔊</span> Phát âm (Speak)
+          </button>
+          <button id="btn-space" class="btn btn-secondary" title="Thêm khoảng trắng (Space)">
+            ␣ Cách
+          </button>
+          <button id="btn-backspace" class="btn btn-secondary" title="Xóa ký tự cuối (Backspace)">
+            ⌫ Xóa lùi
+          </button>
+          <button id="btn-clear" class="btn btn-danger" title="Xóa toàn bộ văn bản (Esc)">
+            🗑️ Xóa hết
+          </button>
+        </div>
+      </div>
+
+      <!-- Settings Panel -->
+      <div id="settings-panel" class="card settings-card collapsed">
+        <button class="settings-toggle" id="settings-toggle-inner">
+          <div class="settings-title-wrap">
+            <span>⚙️ Cấu Hình Nhận Diện &amp; Giọng Đọc</span>
+          </div>
+          <span class="chevron">▾</span>
+        </button>
+        <div class="settings-body">
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <label for="chk-require-exit">Yêu cầu rút tay sau mỗi ký hiệu</label>
+              <small>Chống nhảy chữ liên tục ngoài ý muốn</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chk-require-exit" checked class="checkbox-input" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <label for="select-hold-time">Thời gian giữ tay để chốt</label>
+              <small>Tốc độ xác nhận ký hiệu tĩnh</small>
+            </div>
+            <select id="select-hold-time" class="select-input">
+              <option value="900">Nhanh (0.9 giây)</option>
+              <option value="1200" selected>Chuẩn (1.2 giây)</option>
+              <option value="1600">Chậm &amp; Chắc (1.6 giây)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <label for="chk-auto-speak">Tự động phát âm ngay</label>
+              <small>Đọc to thành tiếng khi chốt hành động</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chk-auto-speak" checked class="checkbox-input" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <label for="lang-select">Ngôn ngữ dịch &amp; phát âm</label>
+              <small>Chuyển đổi Tiếng Việt / Tiếng Anh</small>
+            </div>
+            <select id="lang-select" class="select-input">
+              <option value="vi-VN" selected>🇻🇳 Tiếng Việt (vi-VN)</option>
+              <option value="en-US">🇺🇸 English (en-US)</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <label for="voice-select">Giọng đọc hệ thống (TTS Voice)</label>
+              <small>Chọn giọng đọc trên trình duyệt</small>
+            </div>
+            <select id="voice-select" class="select-input">
+              <option value="">Mặc định (Tự động tối ưu)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- History Card -->
+      <div class="card history-card">
+        <div class="history-header">
+          <h3 class="card-title">📜 Lịch Sử Phát Âm</h3>
+          <span class="history-hint">Nhấn vào câu để nghe lại</span>
+        </div>
+        <ul id="history-list" class="history-list">
+          <li class="history-empty">Chưa có câu nào được phát âm</li>
+        </ul>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ═══════════════ Footer ═══════════════ -->
+  <footer class="app-footer">
+    <p><strong>SignAI Translator</strong> — Đồ Án Môn Trí Tuệ Nhân Tạo · Powered by MediaPipe 3D Hands &amp; Web Speech Synthesis</p>
+  </footer>
+
+  <!-- ═══════════════ Scripts ═══════════════ -->
+  <!-- MediaPipe CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <!-- Application -->
+  <script src="js/camera.js?v=3.0"></script>
+  <script src="js/handDetector.js?v=3.0"></script>
+  <script src="js/signModel.js?v=3.0"></script>
+  <script src="js/gestureClassifier.js?v=3.0"></script>
+  <script src="js/actionRecognizer.js?v=3.0"></script>
+  <script src="js/textBuilder.js?v=3.0"></script>
+  <script src="js/speechSynthesis.js?v=3.0"></script>
+  <script src="js/app.js?v=3.0"></script>
+</body>
+</html>
