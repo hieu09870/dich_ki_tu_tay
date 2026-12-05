@@ -1499,3 +1499,11 @@ body.light-theme .app-footer {
   .setting-row { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
   .select-input { width: 100%; }
 }
+
+/* ===== History actions (export / clear) ===== */
+.history-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 10px;
+}

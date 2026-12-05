@@ -20,6 +20,7 @@ Real-time **ASL (American Sign Language)** alphabet translator using AI, running
 | 📷 **Real-time Webcam Tracking** | MediaPipe Hands detects 21 3D landmarks at 30–60 FPS |
 | 🔊 **Bilingual Text-to-Speech** | Auto-speaks recognized actions in **Vietnamese (`vi-VN`)** or English (`en-US`) |
 | 📝 **Auto Sentence Building** | Automatically composes full conversational sentences with visual feedback |
+| 📜 **Lịch sử bền vững** | Lịch sử câu đã phát âm được lưu trong trình duyệt (localStorage), có thể tải về `.txt` hoặc xóa |
 | ⚡ **100% Client-Side Edge AI** | Runs locally on the browser with zero server setup needed |
 
 ---
@@ -125,6 +126,7 @@ sign-language-translator/
 │   ├── gestureClassifier.js       # Phân loại ký hiệu hình học A-Z
 │   ├── actionRecognizer.js        # Nhận diện hành động cử chỉ (Xin chào, Xin lỗi...)
 │   ├── textBuilder.js             # Quản lý ghép chữ, từ và câu văn
+│   ├── historyStore.js            # Lưu/xuất/xóa lịch sử phát âm (localStorage)
 │   └── speechSynthesis.js         # Phát âm Text-to-Speech đa ngôn ngữ (vi-VN, en-US)
 ├── model/
 │   └── README.md                  # Thư mục lưu mô hình TensorFlow.js

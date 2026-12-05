@@ -405,6 +405,10 @@
           <h3 class="card-title">📜 Lịch Sử Phát Âm</h3>
           <span class="history-hint">Nhấn vào câu để nghe lại</span>
         </div>
+        <div class="history-actions">
+          <button id="btn-history-export" class="btn-mini" title="Tải lịch sử về file .txt">💾 Tải .txt</button>
+          <button id="btn-history-clear" class="btn-mini" title="Xóa toàn bộ lịch sử">🗑️ Xóa lịch sử</button>
+        </div>
         <ul id="history-list" class="history-list">
           <li class="history-empty">Chưa có câu nào được phát âm</li>
         </ul>
@@ -431,6 +435,7 @@
   <script src="js/gestureClassifier.js?v=3.0"></script>
   <script src="js/actionRecognizer.js?v=3.0"></script>
   <script src="js/textBuilder.js?v=3.0"></script>
+  <script src="js/historyStore.js?v=3.1"></script>
   <script src="js/speechSynthesis.js?v=3.0"></script>
   <script src="js/app.js?v=3.0"></script>
 </body>

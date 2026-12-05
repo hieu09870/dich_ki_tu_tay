@@ -42,6 +42,9 @@ class SignLanguageApp {
     this.handExitPrompt = document.getElementById('hand-exit-prompt');
 
     this.historyList = document.getElementById('history-list');
+    this.historyStore = new HistoryStore({ max: 20 });
+    this.btnHistoryExport = document.getElementById('btn-history-export');
+    this.btnHistoryClear = document.getElementById('btn-history-clear');
     this.fpsCounter = document.getElementById('fps-counter');
 
     this.btnTheme = document.getElementById('btn-theme');
@@ -161,6 +164,22 @@ class SignLanguageApp {
    * Bind DOM event listeners and keyboard shortcuts.
    */
   bindEvents() {
+    // History: restore, export, clear
+    this.restoreHistory();
+    if (this.btnHistoryExport) {
+      this.btnHistoryExport.addEventListener('click', () => {
+        if (!this.historyStore.download()) {
+          this.setStatus('Chưa có lịch sử để tải về.', 'ready');
+        }
+      });
+    }
+    if (this.btnHistoryClear) {
+      this.btnHistoryClear.addEventListener('click', () => {
+        if (this.historyStore.getAll().length === 0) return;
+        if (window.confirm('Xóa toàn bộ lịch sử phát âm?')) this.clearHistory();
+      });
+    }
+
     // Start / Stop toggle
     if (this.btnStart) {
       this.btnStart.addEventListener('click', () => this.toggleCamera());
@@ -959,7 +978,12 @@ class SignLanguageApp {
    */
   addToHistory(text) {
     if (!this.historyList) return;
+    this.historyStore.add(text);
+    this._renderHistoryItem(text);
+  }
 
+  /** Vẽ một dòng lịch sử lên đầu danh sách. */
+  _renderHistoryItem(text) {
     const emptyMsg = this.historyList.querySelector('.history-empty');
     if (emptyMsg) {
       emptyMsg.remove();
@@ -977,6 +1001,20 @@ class SignLanguageApp {
     while (this.historyList.children.length > 20) {
       this.historyList.removeChild(this.historyList.lastChild);
     }
+  }
+
+  /** Khôi phục lịch sử đã lưu khi mở lại trang. */
+  restoreHistory() {
+    if (!this.historyList) return;
+    // getAll() mới nhất trước; prepend theo thứ tự cũ → mới để giữ đúng thứ tự
+    this.historyStore.getAll().reverse().forEach((it) => this._renderHistoryItem(it.text));
+  }
+
+  /** Xóa lịch sử (cả giao diện lẫn localStorage). */
+  clearHistory() {
+    this.historyStore.clear();
+    if (!this.historyList) return;
+    this.historyList.innerHTML = '<li class="history-empty">Chưa có câu nào được phát âm</li>';
   }
 
   /**
